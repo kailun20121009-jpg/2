@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+>
+<title>2D 方塊跑酷 - 15 關</title>
+
+<style>
+
+/* =========================
+   基本設定
+========================= */
+
+* {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    font-family:
+        Arial,
+        "Microsoft JhengHei",
+        sans-serif;
+
+    background: #111;
+}
+
+#gameContainer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* =========================
+   HUD
+========================= */
+
+#hud {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+
+    z-index: 10;
+
+    color: white;
+
+    font-size: 18px;
+    font-weight: bold;
+
+    line-height: 1.7;
+
+    text-shadow:
+        2px 2px 4px #000;
+
+    pointer-events: none;
+}
+
+#godText {
+    color: #72ff9b;
+}
+
+/* =========================
+   訊息
+========================= */
+
+#message {
+    position: absolute;
+
+    left: 50%;
+    bottom: 110px;
+
+    transform:
+        translateX(-50%);
+
+    z-index: 20;
+
+    padding:
+        12px 22px;
+
+    color: white;
+
+    background:
+        rgba(0,0,0,.75);
+
+    border-radius:
+        10px;
+
+    font-size:
+        18px;
+
+    opacity: 0;
+
+    transition:
+        opacity .3s;
+
+    pointer-events:
+        none;
+
+    white-space:
+        nowrap;
+}
+
+/* =========================
+   全螢幕畫面
+========================= */
+
+.screen {
+    position: absolute;
+    inset: 0;
+
+    z-index: 100;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+
+    align-items: center;
+
+    text-align: center;
+
+    color: white;
+
+    background:
+        rgba(0,0,0,.78);
+
+    padding: 20px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.title {
+    font-size: 42px;
+    font-weight: bold;
+
+    margin-bottom: 15px;
+}
+
+.description {
+    max-width: 600px;
+
+    line-height: 1.8;
+
+    font-size: 17px;
+}
+
+button {
+    border: none;
+
+    padding:
+        14px 28px;
+
+    margin-top:
+        18px;
+
+    border-radius:
+        10px;
+
+    background:
+        #2878ff;
+
+    color:
+        white;
+
+    font-size:
+        18px;
+
+    cursor:
+        pointer;
+}
+
+button:hover {
+    background:
+        #5594ff;
+}
+
+/* =========================
+   手機控制
+========================= */
+
+#mobileControls {
+    position: absolute;
+    inset: 0;
+
+    z-index: 50;
+
+    pointer-events:
+        none;
+}
+
+.mobileBtn {
+    position: absolute;
+
+    width: 68px;
+    height: 68px;
+
+    border-radius:
+        50%;
+
+    border:
+        2px solid white;
+
+    color:
+        white;
+
+    background:
+        rgba(0,0,0,.45);
+
+    font-size:
+        18px;
+
+    pointer-events:
+        auto;
+
+    touch-action:
+        none;
+}
+
+#leftBtn {
+    left: 20px;
+    bottom: 30px;
+}
+
+#rightBtn {
+    left: 100px;
+    bottom: 30px;
+}
+
+#jumpBtn {
+    right: 25px;
+    bottom: 30px;
+}
+
+#godBtn {
+    right: 105px;
+    bottom: 30px;
+}
+
+#godBtn.active {
+    background:
+        rgba(0,220,100,.8);
+
+    box-shadow:
+        0 0 20px
+        #00ff88;
+}
+
+@media (min-width: 800px) {
+
+    #mobileControls {
+        display:
+            none;
+    }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div id="gameContainer">
+
+    <canvas id="gameCanvas"></canvas>
+
+
+    <!-- =========================
+         HUD
+    ========================= -->
+
+    <div id="hud">
+
+        <div id="levelText">
+            🏁 第 1 / 15 關
+        </div>
+
+        <div id="timeText">
+            ⏱️ 00:00
+        </div>
+
+        <div id="starText">
+            ⭐ 0
+        </div>
+
+        <div id="godText">
+            🛡️ 無敵模式：關閉
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         訊息
+    ========================= -->
+
+    <div id="message"></div>
+
+
+    <!-- =========================
+         手機控制
+    ========================= -->
+
+    <div id="mobileControls">
+
+        <button
+            id="leftBtn"
+            class="mobileBtn"
+        >
+            ◀
+        </button>
+
+        <button
+            id="rightBtn"
+            class="mobileBtn"
+        >
+            ▶
+        </button>
+
+        <button
+            id="godBtn"
+            class="mobileBtn"
+        >
+            🛡️
+        </button>
+
+        <button
+            id="jumpBtn"
+            class="mobileBtn"
+        >
+            跳
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         開始畫面
+    ========================= -->
+
+    <div
+        id="startScreen"
+        class="screen"
+    >
+
+        <div class="title">
+            🟦 2D 方塊跑酷
+        </div>
+
+        <div class="description">
+
+            <p>
+                一共 15 個關卡！
+            </p>
+
+            <p>
+                這次不會自動往前跑，
+                你可以自己控制方塊移動。
+            </p>
+
+            <p>
+                <b>電腦操作：</b>
+            </p>
+
+            <p>
+                A / ←：向左移動
+                <br>
+                D / →：向右移動
+                <br>
+                W / Space / ↑：跳躍
+                <br>
+                I：開啟／關閉無敵模式
+            </p>
+
+            <p>
+                <b>手機操作：</b>
+                <br>
+                左下角控制移動
+                <br>
+                右下角控制跳躍和無敵
+            </p>
+
+        </div>
+
+        <button id="startBtn">
+            開始遊戲
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         Game Over
+    ========================= -->
+
+    <div
+        id="gameOverScreen"
+        class="screen hidden"
+    >
+
+        <div class="title">
+            💥 遊戲失敗
+        </div>
+
+        <div
+            id="gameOverText"
+            class="description"
+        >
+            你撞到障礙物了！
+        </div>
+
+        <button id="retryBtn">
+            重新挑戰
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         關卡完成
+    ========================= -->
+
+    <div
+        id="levelCompleteScreen"
+        class="screen hidden"
+    >
+
+        <div class="title">
+            🎉 關卡完成！
+        </div>
+
+        <div
+            id="completeText"
+            class="description"
+        >
+        </div>
+
+        <button id="nextBtn">
+            下一關
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         全部通關
+    ========================= -->
+
+    <div
+        id="winScreen"
+        class="screen hidden"
+    >
+
+        <div class="title">
+            🏆 全部通關！
+        </div>
+
+        <div
+            id="finalText"
+            class="description"
+        >
+        </div>
+
+        <button
+            onclick="location.reload()"
+        >
+            再玩一次
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   Canvas
+===================================================== */
+
+const canvas =
+    document.getElementById(
+        "gameCanvas"
+    );
+
+const ctx =
+    canvas.getContext(
+        "2d"
+    );
+
+
+/* =====================================================
+   UI
+===================================================== */
+
+const levelText =
+    document.getElementById(
+        "levelText"
+    );
+
+const timeText =
+    document.getElementById(
+        "timeText"
+    );
+
+const starText =
+    document.getElementById(
+        "starText"
+    );
+
+const godText =
+    document.getElementById(
+        "godText"
+    );
+
+const godBtn =
+    document.getElementById(
+        "godBtn"
+    );
+
+const message =
+    document.getElementById(
+        "message"
+    );
+
+
+const startScreen =
+    document.getElementById(
+        "startScreen"
+    );
+
+const gameOverScreen =
+    document.getElementById(
+        "gameOverScreen"
+    );
+
+const levelCompleteScreen =
+    document.getElementById(
+        "levelCompleteScreen"
+    );
+
+const winScreen =
+    document.getElementById(
+        "winScreen"
+    );
+
+
+const completeText =
+    document.getElementById(
+        "completeText"
+    );
+
+const finalText =
+    document.getElementById(
+        "finalText"
+    );
+
+
+/* =====================================================
+   遊戲設定
+===================================================== */
+
+const MAX_LEVEL =
+    15;
+
+let level =
+    1;
+
+let gameRunning =
+    false;
+
+let godMode =
+    false;
+
+
+/* =====================================================
+   計時
+===================================================== */
+
+let levelTime =
+    0;
+
+let totalTime =
+    0;
+
+let timerInterval =
+    null;
+
+
+/* =====================================================
+   玩家
+===================================================== */
+
+const player = {
+
+    x:
+        100,
+
+    y:
+        300,
+
+    width:
+        40,
+
+    height:
+        40,
+
+    velocityX:
+        0,
+
+    velocityY:
+        0,
+
+    speed:
+        5,
+
+    jumpPower:
+        13,
+
+    grounded:
+        false
+
+};
+
+
+/* =====================================================
+   按鍵
+===================================================== */
+
+const keys = {
+
+    left:
+        false,
+
+    right:
+        false
+
+};
+
+
+/* =====================================================
+   關卡資料
+===================================================== */
+
+let platforms =
+    [];
+
+let obstacles =
+    [];
+
+let starsArray =
+    [];
+
+let finishX =
+    0;
+
+let cameraX =
+    0;
+
+let levelStars =
+    0;
+
+let totalStars =
+    0;
+
+
+/* =====================================================
+   Canvas 大小
+===================================================== */
+
+function resizeCanvas() {
+
+    canvas.width =
+        window.innerWidth;
+
+    canvas.height =
+        window.innerHeight;
+
+}
+
+resizeCanvas();
+
+window.addEventListener(
+    "resize",
+    resizeCanvas
+);
+
+
+/* =====================================================
+   顯示訊息
+===================================================== */
+
+function showMessage(
+    text,
+    duration = 1200
+) {
+
+    message.innerText =
+        text;
+
+    message.style.opacity =
+        "1";
+
+    setTimeout(
+        () => {
+
+            message.style.opacity =
+                "0";
+
+        },
+        duration
+    );
+
+}
+
+
+/* =====================================================
+   時間格式
+===================================================== */
+
+function formatTime(
+    seconds
+) {
+
+    const minutes =
+        Math.floor(
+            seconds / 60
+        );
+
+    const sec =
+        seconds % 60;
+
+    return (
+
+        String(minutes)
+            .padStart(2, "0")
+
+        +
+
+        ":" +
+
+        String(sec)
+            .padStart(2, "0")
+
+    );
+
+}
+
+
+/* =====================================================
+   更新計時顯示
+===================================================== */
+
+function updateTimeDisplay() {
+
+    timeText.innerText =
+
+        "⏱️ " +
+        formatTime(
+            levelTime
+        );
+
+}
+
+
+/* =====================================================
+   開始計時
+===================================================== */
+
+function startTimer() {
+
+    stopTimer();
+
+    levelTime =
+        0;
+
+    updateTimeDisplay();
+
+
+    timerInterval =
+        setInterval(
+            () => {
+
+                if (
+                    !gameRunning
+                ) return;
+
+
+                levelTime++;
+
+                totalTime++;
+
+                updateTimeDisplay();
+
+            },
+            1000
+        );
+
+}
+
+
+/* =====================================================
+   停止計時
+===================================================== */
+
+function stopTimer() {
+
+    if (
+        timerInterval
+    ) {
+
+        clearInterval(
+            timerInterval
+        );
+
+        timerInterval =
+            null;
+
+    }
+
+}
+
+
+/* =====================================================
+   更新 HUD
+===================================================== */
+
+function updateHUD() {
+
+    levelText.innerText =
+
+        "🏁 第 " +
+        level +
+        " / " +
+        MAX_LEVEL +
+        " 關";
+
+
+    starText.innerText =
+
+        "⭐ " +
+        totalStars;
+
+
+    godText.innerText =
+
+        godMode
+
+        ? "🛡️ 無敵模式：開啟"
+
+        : "🛡️ 無敵模式：關閉";
+
+}
+
+
+/* =====================================================
+   無敵模式
+===================================================== */
+
+function toggleGodMode() {
+
+    godMode =
+        !godMode;
+
+
+    updateHUD();
+
+
+    godBtn.classList.toggle(
+        "active",
+        godMode
+    );
+
+
+    showMessage(
+
+        godMode
+
+        ? "🛡️ 無敵模式已開啟！"
+
+        : "🛡️ 無敵模式已關閉！",
+
+        1000
+
+    );
+
+}
+
+
+/* =====================================================
+   跳躍
+===================================================== */
+
+function jump() {
+
+    if (
+        !gameRunning
+    ) return;
+
+
+    if (
+        player.grounded
+    ) {
+
+        player.velocityY =
+            -player.jumpPower;
+
+        player.grounded =
+            false;
+
+    }
+
+}
+
+
+/* =====================================================
+   隨機數
+===================================================== */
+
+function random(
+    min,
+    max
+) {
+
+    return Math.random() *
+        (
+            max -
+            min
+        ) +
+        min;
+
+}
+
+
+/* =====================================================
+   建立關卡
+===================================================== */
+
+function createLevel() {
+
+    platforms =
+        [];
+
+    obstacles =
+        [];
+
+    starsArray =
+        [];
+
+    cameraX =
+        0;
+
+    levelStars =
+        0;
+
+
+    /*
+       每關變長
+    */
+
+    const levelLength =
+
+        3500 +
+        level *
+        350;
+
+
+    finishX =
+        levelLength;
+
+
+    /*
+       每關難度增加
+    */
+
+    const difficulty =

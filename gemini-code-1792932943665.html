@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>終極版 iOS 風格智慧庫存與銷售管理系統</title>
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- JsBarcode 與 Html5-Qrcode -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --ios-bg: #f2f2f7;
+      --ios-card: #ffffff;
+      --ios-blue: #007aff;
+      --ios-green: #34c759;
+      --ios-red: #ff3b30;
+      --ios-orange: #ff9500;
+      --ios-purple: #5856d6;
+      --ios-gray: #8e8e93;
+      --ios-light-gray: #e5e5ea;
+      --ios-text: #000000;
+      --ios-secondary-text: #3c3c4399;
+      --max-width: 1200px;
+    }
+
+    body.dark-mode {
+      --ios-bg: #1c1c1e;
+      --ios-card: #2c2c2e;
+      --ios-text: #ffffff;
+      --ios-secondary-text: #ebebf599;
+      --ios-light-gray: #3a3a3c;
+    }
+
+    body.mode-mobile { --max-width: 390px; }
+    body.mode-tablet { --max-width: 768px; }
+    body.mode-desktop { --max-width: 1200px; }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif; }
+    body { background: var(--ios-bg); margin: 0; padding: 20px; color: var(--ios-text); display: flex; justify-content: center; transition: background 0.3s; }
+    .app-container { width: 100%; max-width: var(--max-width); margin: 0 auto; transition: max-width 0.3s ease; }
+
+    .ios-card {
+      background: var(--ios-card);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      border: 1px solid rgba(0,0,0,0.02);
+    }
+
+    h2 { margin-top: 0; font-size: 1.15rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .flex-gap { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    input, select, button, textarea {
+      padding: 10px 14px;
+      border: 1px solid var(--ios-light-gray);
+      border-radius: 10px;
+      font-size: 14px;
+      background: var(--ios-card);
+      color: var(--ios-text);
+      outline: none;
+      transition: all 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--ios-blue); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.12); }
+
+    button { background: var(--ios-blue); color: white; border: none; font-weight: 500; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    button.danger { background: var(--ios-red); }
+    button.success { background: var(--ios-green); }
+    button.warning { background: var(--ios-orange); }
+    button.purple { background: var(--ios-purple); }
+
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--ios-card); padding: 14px 20px; border-radius: 16px;
+      margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); flex-wrap: wrap; gap: 10px;
+    }
+    .device-switcher { display: flex; gap: 6px; background: var(--ios-light-gray); padding: 3px; border-radius: 10px; }
+    .device-switcher button { background: transparent; color: var(--ios-text); padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .device-switcher button.active { background: var(--ios-card); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat-box { background: var(--ios-card); padding: 18px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid var(--ios-light-gray); }
+    .stat-box h4 { margin: 0 0 8px 0; font-size: 13px; color: var(--ios-secondary-text); }
+    .stat-box .num { font-size: 22px; font-weight: 700; color: var(--ios-blue); }
+
+    #loginOverlay, #helpModal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(15px);
+      display: flex; justify-content: center; align-items: center; z-index: 1000;
+    }
+    .login-box, .help-box { background: var(--ios-card); padding: 32px; border-radius: 24px; width: 340px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+    .help-box { width: 90%; max-width: 600px; text-align: left; max-height: 80vh; overflow-y: auto; }
+
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid var(--ios-light-gray); padding: 12px 10px; text-align: left; font-size: 13.5px; vertical-align: middle; }
+    th { color: var(--ios-secondary-text); font-weight: 500; }
+    .item-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ios-light-gray); cursor: pointer; }
+    .barcode-container { text-align: center; background: white; padding: 4px; border-radius: 6px; }
+    svg.barcode { max-width: 140px; height: 40px; }
+
+    .badge-alert { background: #ff3b3022; color: var(--ios-red); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+    .badge-status { background: #34c75922; color: var(--ios-green); padding: 3px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .badge-status.disabled { background: #ff3b3022; color: var(--ios-red); }
+
+    .guide-box { background: rgba(0, 122, 255, 0.08); border-left: 4px solid var(--ios-blue); padding: 14px 18px; border-radius: 0 12px 12px 0; font-size: 13.5px; line-height: 1.6; }
+    .guide-box ul { margin: 6px 0 0 20px; padding: 0; }
+  </style>
+</head>
+<body class="mode-desktop">
+
+<!-- 登入驗證彈窗 -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <h2>🔒 系統安全解鎖</h2>
+    <p style="color: var(--ios-secondary-text); font-size: 13px; margin-bottom: 16px;">請輸入您的登入密碼解鎖</p>
+    <input type="password" id="loginPassword" placeholder="輸入密碼 (大帳/小帳)" style="width: 100%; margin-bottom: 14px; text-align: center; font-size: 16px;" onkeydown="if(event.key==='Enter') login()">
+    <button onclick="login()" style="width: 100%; padding: 12px; font-size: 15px; border-radius: 12px;">解鎖進入</button>
+  </div>
+</div>
+
+<!-- 說明書彈窗 (點擊右上角問號開啟) -->
+<div id="helpModal" style="display:none;">
+  <div class="help-box">
+    <h2>📖 功能按鈕詳細說明指南</h2>
+    <p style="color: var(--ios-secondary-text); font-size: 13px;">這裡列出了系統中每一個按鈕與功能的作用：</p>
+    <ul style="line-height: 1.8; font-size: 13.5px; padding-left: 20px;">
+      <li><strong>手機版 / 平板版 / 電腦版按鈕：</strong> 位於右上角，可即時切換網頁的畫面寬度排版。</li>
+      <li><strong>深色模式按鈕 (紫色)：</strong> 切換為高質感的 iOS 黑色深色背景。</li>
+      <li><strong>❓ 問號按鈕：</strong> 點擊即可隨時打開這份詳細功能指南說明書。</li>
+      <li><strong>登出按鈕：</strong> 安全登出目前帳號並返回鎖定畫面。</li>
+      <li><strong>開啟相機掃描按鈕：</strong> 啟動手機或電腦鏡頭對準一維條碼，自動識別並確認後幫你扣減庫存 1 件。</li>
+      <li><strong>關閉相機按鈕：</strong> 關閉正在運作的條碼掃描鏡頭。</li>
+      <li><strong>＋ 新增商品按鈕：</strong> 輸入名稱、數量、成本、售價與照片後，點擊此按鈕將新商品加入庫存並自動生成超商一維條碼。</li>
+      <li><strong>📥 匯出 Excel (CSV) 報表：</strong> 將目前的庫存與銷售數據打包下載成 CSV 表格檔案。</li>
+      <li><strong>🖨️ 批次預覽列印條碼：</strong> 開啟列印預覽頁面，方便將商品條碼列印出來貼在商品上。</li>
+      <li><strong>賣出按鈕 (綠色)：</strong> 將該商品的庫存 -1、已售數量 +1。</li>
+      <li><strong>補貨按鈕 (紫色)：</strong> 將該商品的庫存數量 +1。</li>
+      <li><strong>刪除按鈕 (紅色)：</strong> 從清單中永久移除該商品條碼紀錄（需輸入大帳號密碼 20121009）。</li>
+      <li><strong>大帳號專屬面板：</strong> 只有用大帳號登入才看得到，可隨時新增/刪除子帳號，或動態開關個別小帳號的「新增、賣出、刪除」權限。</li>
+    </ul>
+    <button onclick="toggleHelpModal()" style="width: 100%; margin-top: 15px; padding: 10px; border-radius: 10px;">我知道了，關閉說明</button>
+  </div>
+</div>
+
+<div class="app-container" id="mainContent" style="display:none;">
+
+  <div class="top-bar">
+    <div>
+      <span style="font-size: 13px; color: var(--ios-secondary-text);">當前登入身分：</span>
+      <strong id="currentUserDisplay" style="font-size: 14px;"></strong>
+    </div>
+    <div class="flex-gap">
+      <div class="device-switcher">
+        <button id="btnMobile" onclick="setDeviceMode('mobile')">手機版</button>
+        <button id="btnTablet" onclick="setDeviceMode('tablet')">平板版</button>
+        <button id="btnDesktop" class="active" onclick="setDeviceMode('desktop')">電腦版</button>
+      </div>
+      <button class="purple" onclick="toggleDarkMode()" style="padding: 6px 12px; font-size: 12px; border-radius: 8px;">深色模式</button>
+      <button onclick="toggleHelpModal()" style="padding: 6px 12px; font-size: 12px; border-radius: 8px; background: #8e8e93;">❓ 說明</button>
+      <button onclick="logout()" class="danger" style="padding: 6px 12px; font-size: 12px; border-radius: 8px;">登出</button>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="stat-box">
+      <h4>💰 今日/總營業額</h4>
+      <div class="num" id="statRevenue">$0</div>
+    </div>
+    <div class="stat-box">
+      <h4>📈 預估淨利 (毛利)</h4>
+      <div class="num" id="statProfit" style="color: var(--ios-green);">$0</div>
+    </div>
+    <div class="stat-box">
+      <h4>🔥 總共賣出商品</h4>
+      <div class="num" id="statSoldTotal" style="color: var(--ios-orange);">0 件</div>
+    </div>
+    <div class="stat-box">
+      <h4>⚠️ 低庫存警示 (< 3件)</h4>
+      <div class="num" id="statLowStock" style="color: var(--ios-red);">0 項</div>
+    </div>
+  </div>
+
+  <div class="ios-card">
+    <h2>📖 系統使用指南與權限說明</h2>
+    <div class="guide-box">
+      <strong>快速提示：</strong>
+      <ul>
+        <li>點擊右上角的 <strong>「❓ 說明」按鈕</strong> 可以隨時查看每一個功能按鈕的詳細解說。</li>
+        <li>預設登入密碼：大帳號 <code>20121009</code>、小帳號 1 <code>0973952169</code>、小帳號 2 <code>0973952269</code>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 大帳號專屬：各功能動態權限管理面板 -->
+  <div class="ios-card" id="adminPanel" style="display:none;">
+    <h2>🔐 帳號與各功能權限控制 (僅大帳號可見)</h2>
+    <div class="flex-gap" style="margin-bottom: 15px;">
+      <input type="text" id="newAccName" placeholder="新帳號名稱 (例: 夥伴A)">
+      <input type="password" id="newAccPass" placeholder="設定登入密碼">
+      <button class="success" onclick="addAccount()">＋ 新增子帳號</button>
+    </div>
+    <div class="table-container">
+      <table id="userTable">
+        <thead>
+          <tr><th>帳號名稱</th><th>密碼</th><th>新增權限</th><th>賣出/補貨權限</th><th>刪除權限</th><th>操作</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="ios-card">
+    <h2>📷 相機掃描條碼銷貨</h2>
+    <div class="flex-gap">
+      <button class="success" onclick="startScanner()">開啟相機掃描</button>
+      <button class="danger" onclick="stopScanner()">關閉相機</button>
+    </div>
+    <div id="reader" style="width: 100%; max-width: 400px; margin-top: 15px;"></div>
+  </div>
+
+  <div class="ios-card" id="addItemCard">
+    <h2>📦 新增商品與建立條碼</h2>
+    <div id="addItemWarning" style="color: var(--ios-red); font-size: 13px; margin-bottom: 10px; display:none;">⚠️ 您的帳號目前已被大帳號暫時關閉「新增商品」權限。</div>
+    <div class="flex-gap">
+      <input type="text" id="itemName" placeholder="物品名稱" style="flex: 2;" required>
+      <input type="number" id="itemQty" placeholder="數量" value="1" min="1" style="width: 70px;">
+      <input type="number" id="itemCost" placeholder="進貨成本($)" style="width: 100px;">
+      <input type="number" id="itemPrice" placeholder="販售售價($)" style="width: 100px;">
+      <input type="text" id="customCode" placeholder="自訂條碼 (留空自動生成)" style="flex: 1.5;">
+      <label style="font-size: 13px; color: var(--ios-secondary-text);">照片：
+        <input type="file" id="itemImage" accept="image/*">
+      </label>
+      <button class="success" id="addItemBtn" onclick="addItem()">＋ 新增商品</button>
+    </div>
+  </div>
+
+  <div class="ios-card">
+    <h2>💾 資料與條碼批次工具</h2>
+    <div class="flex-gap">
+      <button onclick="exportToCSV()">📥 匯出 Excel (CSV) 報表</button>
+      <button class="warning" onclick="printBarcodes()">🖨️ 批次預覽列印條碼</button>
+    </div>
+  </div>
+
+  <div class="ios-card">
+    <h2>📋 現有庫存與銷售排行榜</h2>
+    <div style="background: var(--ios-bg); padding: 12px; border-radius: 12px; margin-bottom: 16px; display: flex; gap: 10px;">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="搜尋物品名稱、條碼或新增者..." style="flex: 1; border: none; background: transparent;" oninput="renderInventory()">
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>照片</th>
+            <th>物品名稱</th>
+            <th>一維條碼</th>
+            <th>成本/售價</th>
+            <th>庫存</th>
+            <th>已售</th>
+            <th>新增者</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const MASTER_PASS = "20121009";
+
+  let accounts = JSON.parse(localStorage.getItem('ios_accounts_v27')) || [
+    { name: "大帳號 (huang1009)", pass: "20121009", isMaster: true, canAdd: true, canStock: true, canDelete: true },
+    { name: "小帳號 1", pass: "0973952169", isMaster: false, canAdd: true, canStock: true, canDelete: false },
+    { name: "小帳號 2", pass: "0973952269", isMaster: false, canAdd: true, canStock: true, canDelete: false }
+  ];
+
+  let inventory = JSON.parse(localStorage.getItem('ios_inventory_v27')) || [];
+  let currentUser = null;
+  let html5QrCode = null;
+
+  window.onload = function() { saveData(); };
+  function saveData() {
+    localStorage.setItem('ios_accounts_v27', JSON.stringify(accounts));
+    localStorage.setItem('ios_inventory_v27', JSON.stringify(inventory));
+  }
+
+  function setDeviceMode(mode) {
+    document.body.className = (document.body.classList.contains('dark-mode') ? 'dark-mode ' : '') + 'mode-' + mode;
+    document.querySelectorAll('.device-switcher button').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn' + mode.charAt(0).toUpperCase() + mode.slice(1)).classList.add('active');
+  }
+
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+  }
+
+  function toggleHelpModal() {
+    const modal = document.getElementById('helpModal');
+    modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  function login() {
+    const passInput = document.getElementById('loginPassword').value.trim();
+    const matched = accounts.find(a => a.pass === passInput);
+    if (matched) {
+      currentUser = matched;
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('mainContent').style.display = 'block';
+      document.getElementById('currentUserDisplay').textContent = `${matched.name} (${matched.isMaster ? '大帳號' : '小帳號'})`;
+      
+      checkUserPermissions();
+
+      if (matched.isMaster) {
+        document.getElementById('adminPanel').style.display = 'block';
+        renderUserTable();
+      } else {
+        document.getElementById('adminPanel').style.display = 'none';
+      }
+      updateDashboard();
+      renderInventory();
+    } else {
+      alert('密碼錯誤！');
+    }
+  }
+
+  function checkUserPermissions() {
+    const latestUser = accounts.find(a => a.pass === currentUser.pass);
+    if (latestUser) currentUser = latestUser;
+
+    const warningBox = document.getElementById('addItemWarning');
+    const addBtn = document.getElementById('addItemBtn');
+
+    if (!currentUser.canAdd && !currentUser.isMaster) {
+      warningBox.style.display = 'block';
+      addBtn.disabled = true;
+      addBtn.style.opacity = '0.5';
+    } else {
+      warningBox.style.display = 'none';
+      addBtn.disabled = false;
+      addBtn.style.opacity = '1';
+    }
+  }
+
+  function logout() {
+    currentUser = null;
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('mainContent').style.display = 'none';
+    document.getElementById('loginOverlay').style.display = 'flex';
+    stopScanner();
+  }
+
+  function togglePermission(targetPass, field) {
+    const account = accounts.find(a => a.pass === targetPass);
+    if (account) {
+      account[field] = !account[field];
+      saveData();
+      renderUserTable();
+      alert(`已更新 [${account.name}] 的權限狀態！`);
+    }
+  }
+
+  function addAccount() {
+    const name = document.getElementById('newAccName').value.trim();
+    const pass = document.getElementById('newAccPass').value.trim();
+    if (!name || !pass) return alert('請填寫完整的帳號名稱與密碼');
+    if (accounts.find(a => a.pass === pass)) return alert('此密碼已存在！');
+
+    const confirmMaster = prompt(`新增帳號需要大帳號權限，請輸入大帳號密碼 (${MASTER_PASS})：`);
+    if (confirmMaster === MASTER_PASS) {
+      accounts.push({ name, pass, isMaster: false, canAdd: true, canStock: true, canDelete: false });
+      saveData();
+      renderUserTable();
+      document.getElementById('newAccName').value = '';
+      document.getElementById('newAccPass').value = '';
+      alert('成功新增子帳號！');
+    } else if (confirmMaster !== null) {
+      alert('大帳號密碼錯誤！');
+    }
+  }
+
+  function deleteAccount(targetPass) {
+    const confirmMaster = prompt(`刪除帳號需要大帳號權限，請輸入大帳號密碼 (${MASTER_PASS})：`);
+    if (confirmMaster === MASTER_PASS) {
+      accounts = accounts.filter(a => a.pass !== targetPass);
+      saveData();
+      renderUserTable();
+      alert('帳號已成功刪除！');
+    } else if (confirmMaster !== null) {
+      alert('大帳號密碼錯誤！');
+    }
+  }
+
+  function renderUserTable() {
+    const tbody = document.querySelector('#userTable tbody');
+    tbody.innerHTML = '';
+    accounts.forEach(a => {
+      const tr = document.createElement('tr');
+      if (a.isMaster) {
+        tr.innerHTML = `<td>${a.name}</td><td><code>${a.pass}</code></td><td><span class="badge-status">允許</span></td><td><span class="badge-status">允許</span></td><td><span class="badge-status">允許</span></td><td>大帳號 (全權限)</td>`;
+      } else {
+        const addStatus = a.canAdd ? `<span class="badge-status">允許</span>` : `<span class="badge-status disabled">關閉</span>`;
+        const stockStatus = a.canStock ? `<span class="badge-status">允許</span>` : `<span class="badge-status disabled">關閉</span>`;
+        const deleteStatus = a.canDelete ? `<span class="badge-status">允許</span>` : `<span class="badge-status disabled">關閉</span>`;
+        tr.innerHTML = `
+          <td>${a.name}</td>
+          <td><code>${a.pass}</code></td>
+          <td>${addStatus} <button onclick="togglePermission('${a.pass}', 'canAdd')" style="padding:2px 6px; font-size:10px;">切換</button></td>
+          <td>${stockStatus} <button onclick="togglePermission('${a.pass}', 'canStock')" style="padding:2px 6px; font-size:10px;">切換</button></td>
+          <td>${deleteStatus} <button onclick="togglePermission('${a.pass}', 'canDelete')" style="padding:2px 6px; font-size:10px;">切換</button></td>
+          <td><button class="danger" onclick="deleteAccount('${a.pass}')" style="padding: 4px 8px; font-size: 12px;">刪除</button></td>
+        `;
+      }
+      tbody.appendChild(tr);
+    });
+  }
+
+  function generateBarcodeNum() {
+    let code = '471';
+    for (let i = 0; i < 9; i++) code += Math.floor(Math.random() * 10);
+    return code;
+  }
+
+  function addItem() {
+    checkUserPermissions();
+    if (!currentUser.canAdd && !currentUser.isMaster) {
+      return alert('您的帳號已被大帳號暫停「新增商品」權限！');
+    }
+
+    const name = document.getElementById('itemName').value.trim();
+    const qty = parseInt(document.getElementById('itemQty').value) || 1;
+    const cost = parseFloat(document.getElementById('itemCost').value) || 0;
+    const price = parseFloat(document.getElementById('itemPrice').value) || 0;
+    let code = document.getElementById('customCode').value.trim();
+    const fileInput = document.getElementById('itemImage');
+
+    if (!name) return alert('請輸入物品名稱！');
+    if (!code) code = generateBarcodeNum();
+
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) { saveItemData(name, qty, cost, price, e.target.result, code); };
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      saveItemData(name, qty, cost, price, 'https://via.placeholder.com/60?text=無圖', code);
+    }
+  }
+
+  function saveItemData(name, qty, cost, price, imgSrc, code) {
+    inventory.push({
+      id: Date.now(),
+      name, qty, cost, price,
+      sold: 0,
+      img: imgSrc,
+      addedBy: currentUser.name,
+      code
+    });
+    saveData();
+    updateDashboard();
+    renderInventory();
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemQty').value = '1';
+    document.getElementById('itemCost').value = '';
+    document.getElementById('itemPrice').value = '';
+    document.getElementById('customCode').value = '';
+    document.getElementById('itemImage').value = '';
+  }
+
+  function changeStock(id, delta) {
+    checkUserPermissions();
+    if (!currentUser.canStock && !currentUser.isMaster) {
+      return alert('您的帳號已被大帳號暫停「賣出/補貨」權限！');
+    }
+
+    const item = inventory.find(i => i.id === id);
+    if (!item) return;
+
+    if (delta === -1 && item.qty > 0) {
+      item.qty--;
+      item.sold++;
+    } else if (delta === 1) {
+      item.qty++;
+    }
+    saveData();
+    updateDashboard();
+    renderInventory();
+  }
+
+  function deleteItem(id) {
+    checkUserPermissions();
+    if (!currentUser.canDelete && !currentUser.isMaster) {
+      return alert('您的帳號沒有「刪除商品」權限，需由大帳號授權操作！');
+    }
+
+    if (confirm('確定要刪除此商品與條碼嗎？')) {
+      inventory = inventory.filter(i => i.id !== id);
+      saveData();
+      updateDashboard();
+      renderInventory();
+      alert('物品已成功刪除！');
+    }
+  }
+
+  function updateDashboard() {
+    let totalRevenue = 0;
+    let totalProfit = 0;
+    let totalSold = 0;
+    let lowStockCount = 0;
+
+    inventory.forEach(item => {
+      totalRevenue += item.sold * item.price;
+      totalProfit += item.sold * (item.price - item.cost);
+      totalSold += item.sold;
+      if (item.qty < 3) lowStockCount++;
+    });
+
+    document.getElementById('statRevenue').textContent = `$${totalRevenue}`;
+    document.getElementById('statProfit').textContent = `$${totalProfit}`;
+    document.getElementById('statSoldTotal').textContent = `${totalSold} 件`;
+    document.getElementById('statLowStock').textContent = `${lowStockCount} 項`;
+  }
+
+  function startScanner() {
+    checkUserPermissions();
+    if (!currentUser.canStock && !currentUser.isMaster) {
+      return alert('您的帳號目前無權限使用相機掃描銷貨！');
+    }
+
+    const readerDiv = document.getElementById('reader');
+    readerDiv.innerHTML = '';
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 100 } },
+      (decodedText) => {
+        const item = inventory.find(i => i.code === decodedText);
+        if (item) {
+          if (confirm(`掃描成功！商品：${item.name}\n是否確認賣出 -1 件？`)) {
+            if (item.qty > 0) {
+              item.qty--;
+              item.sold++;
+              saveData();
+              updateDashboard();
+              renderInventory();
+              alert('已成功售出扣減庫存！');
+            } else {
+              alert('庫存不足！');
+            }
+          }
+        } else {
+          alert(`未找到條碼為 [${decodedText}] 的商品紀錄`);
+        }
+      },
+      (error) => {}
+    ).catch(err => alert('無法開啟相機：' + err));
+  }
+
+  function stopScanner() {
+    if (html5QrCode) {
+      html5QrCode.stop().then(() => {
+        document.getElementById('reader').innerHTML = '';
+      }).catch(err => console.log(err));
+    }
+  }
+
+  function exportToCSV() {
+    let csvContent = "\uFEFF物品名稱,條碼,進貨成本,販售售價,現有庫存,已售出,新增者\n";
+    inventory.forEach(i => {
+      csvContent += `"${i.name}","${i.code}",${i.cost},${i.price},${i.qty},${i.sold},"${i.addedBy}"\n`;
+    });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `inventory_report_${Date.now()}.csv`;
+    a.click();
+  }
+
+  function printBarcodes() {
+    window.print();
+  }
+
+  function renderInventory() {
+    const tbody = document.getElementById('inventoryTable');
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+    tbody.innerHTML = '';
+
+    const filtered = inventory.filter(i => 
+      i.name.toLowerCase().includes(query) || 
+      i.code.toLowerCase().includes(query) || 
+      i.addedBy.toLowerCase().includes(query)
+    );
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--ios-secondary-text); padding:20px;">沒有找到符合的商品紀錄</td></tr>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const tr = document.createElement('tr');
+      const lowStockBadge = item.qty < 3 ? `<span class="badge-alert">庫存偏低</span>` : '';
+      tr.innerHTML = `
+        <td><img src="${item.img}" class="item-img" alt="商品"></td>
+        <td><strong>${item.name}</strong> ${lowStockBadge}</td>
+        <td class="barcode-container"><svg id="barcode-${item.id}" class="barcode"></svg></td>
+        <td>$${item.cost} / $${item.price}</td>
+        <td>${item.qty} 件</td>
+        <td><span style="color: var(--ios-green); font-weight: bold;">${item.sold}</span> 件</td>
+        <td>${item.addedBy}</td>
+        <td>
+          <button class="success" onclick="changeStock(${item.id}, -1)" style="padding: 6px 10px; font-size: 12px;">賣出</button>
+          <button onclick="changeStock(${item.id}, 1)" style="padding: 6px 10px; font-size: 12px; background: var(--ios-purple);">補貨</button>
+          <button class="danger" onclick="deleteItem(${item.id})" style="padding: 6px 10px; font-size: 12px;">刪除</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+
+      try {
+        JsBarcode(`#barcode-${item.id}`, item.code, {
+          format: "CODE128", width: 1.4, height: 38, displayValue: true, fontSize: 11, margin: 2
+        });
+      } catch (e) {}
+    });
+  }
+</script>
+</body>
+</html>
